@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>BIO_101 CBT — Quiz</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#06b6d4;--muted:#9ca3af;--glass:rgba(255,255,255,0.03)}
+    *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,Helvetica,Arial}
+    body{margin:0;min-height:100vh;background:linear-gradient(180deg,#04202b 0%, #071226 60%);color:#e6eef6;display:flex;align-items:center;justify-content:center;padding:28px}
+    .card{width:100%;max-width:980px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);border-radius:12px;padding:20px;box-shadow:0 6px 30px rgba(2,6,23,0.6);}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    header h1{font-size:20px;margin:0}
+    .controls{display:flex;gap:8px;align-items:center}
+    button{background:var(--accent);border:0;padding:8px 12px;border-radius:8px;color:#032;cursor:pointer;font-weight:600}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);font-weight:500}
+    .meta{font-size:13px;color:var(--muted)}
+    main{display:flex;gap:20px}
+    .quiz{flex:2}
+    .sidebar{flex:1;background:var(--glass);padding:12px;border-radius:10px;color:var(--muted);height:420px;overflow:auto}
+    .question{background:rgba(255,255,255,0.01);padding:16px;border-radius:10px;margin-bottom:12px}
+    .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+    .opt{background:#02121a;padding:10px;border-radius:8px;cursor:pointer;border:1px solid rgba(255,255,255,0.03)}
+    .opt.selected{outline:2px solid rgba(6,182,212,0.14);background:linear-gradient(90deg,rgba(6,182,212,0.04),transparent)}
+    .results{padding:12px;background:rgba(255,255,255,0.02);border-radius:8px;margin-top:8px}
+    .small{font-size:13px;color:var(--muted)}
+    input[type=file]{display:none}
+    .filelabel{display:inline-block;padding:8px 12px;border-radius:8px;border:1px dashed rgba(255,255,255,0.04);cursor:pointer;color:var(--muted)}
+    footer{margin-top:14px;font-size:13px;color:var(--muted);text-align:center}
+    @media(max-width:860px){main{flex-direction:column}.opts{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <header>
+      <h1>BIO_101 CBT — Quiz player</h1>
+      <div class="controls">
+        <label class="filelabel" title="Import questions JSON"><input id="file" type="file" accept="application/json">Import JSON</label>
+        <button id="startBtn">Start Quiz</button>
+        <button id="shuffleBtn" class="ghost">Shuffle</button>
+      </div>
+    </header>
+
+    <p class="meta">This quiz site is a single HTML file you can run locally. Paste JSON of questions or import a JSON file. Default sample questions are included.</p>
+
+    <main>
+      <section class="quiz">
+        <div id="questionBox" class="question">
+          <div id="qnum" class="small">Question 1 / 0</div>
+          <h2 id="qtext">Press <strong>Start Quiz</strong> to begin</h2>
+          <div class="opts" id="options"></div>
+          <div style="display:flex;gap:8px;margin-top:12px;align-items:center;">
+            <button id="prev" class="ghost">Previous</button>
+            <button id="next" class="ghost">Next</button>
+            <div style="flex:1"></div>
+            <button id="submit" style="background:#10b981">Submit</button>
+          </div>
+        </div>
+        <div id="review" class="results" style="display:none"></div>
+      </section>
+
+      <aside class="sidebar">
+        <strong>Quiz controls</strong>
+        <p class="small">Use the controls to start, navigate, and submit. Import your own JSON if you want — format shown below.</p>
+        <hr>
+        <div>
+          <strong>Score</strong>
+          <div id="score" style="font-size:28px;margin-top:8px;color:var(--accent)">-</div>
+        </div>
+        <hr>
+        <div>
+          <strong>Legend</strong>
+          <p class="small">Click an option to select. You can change before submit.</p>
+        </div>
+        <hr>
+        <div>
+          <strong>Import example</strong>
+          <pre style="white-space:pre-wrap;font-size:12px;color:var(--muted);">[
+  {"q":"Which of the following is a function of the ribosome?","opts":["Protein synthesis","Energy production","DNA replication","Packaging proteins"],"a":0},
+  {"q":"Which of the following is not part of the cell theory?","opts":["All living things are composed of cells","Cells are the basic unit of structure and function","All cells come from pre-existing cells","All cells arise from non-living matter"],"a":3}
+]</pre>
+        </div>
+      </aside>
+    </main>
+
+    <footer>Built from your uploaded BIO_101 CBT file. You can export results after submission.</footer>
+  </div>
+
+  <script>
+    // Default sample questions (you can replace by importing JSON or pasting into the file)
+    const defaultQuestions = [
+      {q:"Which of the following is NOT a function of the Golgi apparatus?", opts:["Protein packaging","Lipid synthesis","Formation of lysosomes","Secretion"], a:1},
+{q:"Which organelle is responsible for aerobic respiration?", opts:["Chloroplast","Mitochondria","Golgi body","Lysosome"], a:1},
+{q:"Which of the following is not part of the cell theory?", opts:["Cells are basic units of life","All cells arise from pre-existing cells","Cells come from non-living matter","All living organisms are made of cells"], a:2},
+{q:"The middle lamella contains ______.", opts:["Pectin","Lignin","Chitin","Suberin"], a:0},
+{q:"Which pigment is responsible for green coloration in plants?", opts:["Xanthophyll","Carotene","Anthocyanin","Chlorophyll"], a:3},
+{q:"Which structure regulates the movement of materials into and out of the cell?", opts:["Cell wall","Nucleus","Plasma membrane","Cytoplasm"], a:2},
+{q:"Which organelle is called the 'suicidal bag' of the cell?", opts:["Chloroplast","Mitochondria","Lysosome","Ribosome"], a:2},
+{q:"The powerhouse of the cell is the ______.", opts:["Nucleus","Ribosome","Golgi body","Mitochondria"], a:3},
+{q:"Who discovered the cell?", opts:["Robert Hooke","Schleiden","Schwann","Leeuwenhoek"], a:0},
+{q:"Which of these is NOT a photosynthetic pigment?", opts:["Chlorophyll","Xanthophyll","Carotene","Melanin"], a:3},
+{q:"The term chromosome was coined by ______.", opts:["Waldeyer","Hooke","Morgan","Flemming"], a:0},
+{q:"Cell organelles that are non-membranous include ______.", opts:["Ribosomes","Lysosomes","Vacuoles","Golgi bodies"], a:0},
+{q:"Which of these is a function of lysosomes?", opts:["Protein synthesis","Intracellular digestion","Photosynthesis","DNA replication"], a:1},
+{q:"Which of these structures is present in plant cells but absent in animal cells?", opts:["Mitochondria","Golgi body","Cell wall","Ribosomes"], a:2},
+{q:"The fluid part of the cytoplasm is called ______.", opts:["Stroma","Matrix","Cytosol","Grana"], a:2},
+{q:"Which cell organelle is responsible for packaging and secretion?", opts:["ER","Ribosomes","Golgi apparatus","Nucleus"], a:2},
+{q:"Which process results in the formation of gametes?", opts:["Mitosis","Binary fission","Meiosis","Budding"], a:2},
+{q:"Which of the following is a function of the ribosome?", opts:["Energy production","Photosynthesis","Protein synthesis","Excretion"], a:2},
+{q:"The cell theory was proposed by ______.", opts:["Hooke & Leeuwenhoek","Schleiden & Schwann","Mendel & Morgan","Darwin & Wallace"], a:1},
+{q:"Which organelle stores starch?", opts:["Chromoplast","Chloroplast","Leucoplast","Golgi"], a:2},
+{q:"The outermost covering of a plant cell is the ______.", opts:["Plasma membrane","Cell wall","Tonoplast","Middle lamella"], a:1},
+{q:"Which structure controls heredity?", opts:["Ribosome","Mitochondrion","Nucleus","Golgi body"], a:2},
+{q:"The axial filament of cilia and flagella is called the ______.", opts:["Chromonema","Axoneme","Thylakoid","Centriole"], a:1},
+{q:"Osmosis is the movement of water molecules across a ______ membrane.", opts:["Permeable","Impermeable","Semipermeable","Non-living"], a:2},
+{q:"Which organelle carries out photosynthesis?", opts:["Golgi","Mitochondrion","Chloroplast","Ribosome"], a:2},
+{q:"Which organelle synthesizes lipids?", opts:["Smooth ER","Rough ER","Ribosomes","Lysosomes"], a:0},
+{q:"Which of these is NOT a function of the endoplasmic reticulum?", opts:["Transport","Detoxification","Protein synthesis","ATP production"], a:3},
+{q:"The function of the vacuole in plant cells includes ______.", opts:["Photosynthesis","Storage","Protein synthesis","Cell division"], a:1},
+{q:"The functional unit of living organisms is the ______.", opts:["Tissue","Organ","Cell","Organ system"], a:2},
+{q:"Which of the following is a component of the cell membrane?", opts:["Cellulose","Chitin","Phospholipids","Glycogen"], a:2},
+{q:"The genetic material of a cell is located in the ______.", opts:["Golgi","Ribosome","Nucleus","Lysosome"], a:2},
+{q:"Which of the following is NOT a living cell?", opts:["Bacterium","Virus","Plant cell","Animal cell"], a:1},
+{q:"Which process is responsible for increasing genetic variation?", opts:["Mitosis","Meiosis","Binary fission","Budding"], a:1},
+{q:"The pistil of a flower consists of ______.", opts:["Filament, anther, stigma","Stigma, style, ovary","Anther, ovule, style","Sepal, petal, ovary"], a:1},
+{q:"Which of these is NOT a type of plastid?", opts:["Chloroplast","Leucoplast","Chromoplast","Glyoxysome"], a:3},
+{q:"Which of the following is NOT found in animal cells?", opts:["Nucleus","Mitochondria","Cell wall","Ribosomes"], a:2},
+{q:"The basic structure of the cell membrane is the ______.", opts:["Sandwich model","Fluid mosaic model","Unit membrane","Lamellar model"], a:1},
+{q:"Which organelle is responsible for detoxification?", opts:["Rough ER","Smooth ER","Lysosome","Nucleus"], a:1},
+{q:"Which structure is responsible for ATP synthesis?", opts:["Ribosome","Golgi","Mitochondria","Chloroplast"], a:2},
+{q:"Who is regarded as the father of genetics?", opts:["Darwin","Morgan","Mendel","Hooke"], a:2},
+{q:"A cross between individuals with different alleles is called ______.", opts:["Monohybrid","Test cross","Dihybrid","Back cross"], a:2},
+{q:"Which of the following is NOT a type of RNA?", opts:["mRNA","tRNA","rRNA","xRNA"], a:3},
+{q:"The Chi-square test is used in genetics to ______.", opts:["Predict gametes","Check variation","Test expected ratios","Calculate mutation rate"], a:2},
+{q:"Which of the following is NOT involved in protein synthesis?", opts:["Ribosome","mRNA","tRNA","Lysosome"], a:3},
+{q:"Genotype refers to ______.", opts:["Physical appearance","Genetic makeup","Behavior","Coloration"], a:1},
+{q:"Phenotype refers to ______.", opts:["Genetic constitution","External appearance","Chromosome number","Gene arrangement"], a:1},
+{q:"The law of segregation states that ______.", opts:["Genes assort randomly","Alleles separate during meiosis","Genes blend","All traits are dominant"], a:1},
+{q:"Which ratio is typical of a monohybrid cross?", opts:["9:3:3:1","1:2:1","3:1","1:1"], a:2},
+{q:"Which ratio is typical of a dihybrid cross?", opts:["9:3:3:1","3:1","1:2:1","1:1"], a:0},
+{q:"Which of these is a sex-linked trait?", opts:["Skin color","Hemophilia","Tongue rolling","Earlobe type"], a:1},
+{q:"Down syndrome results from ______.", opts:["Trisomy 21","Monosomy","Deletion","Translocation"], a:0},
+{q:"Which scientist discovered the principles of heredity?", opts:["Schwann","Schleiden","Mendel","Darwin"], a:2},
+{q:"Which of these is a dominant trait?", opts:["Blue eyes","Sickle cell trait","Type O blood","Albinism"], a:1},
+{q:"Which mutation affects a single gene?", opts:["Point mutation","Chromosomal mutation","Deletion of chromosome","Inversion"], a:0},
+{q:"Which process leads to identical daughter cells?", opts:["Mitosis","Meiosis","Segregation","Fertilization"], a:0},
+{q:"Which process produces gametes?", opts:["Mitosis","Meiosis","Binary fission","Budding"], a:1},
+{q:"Which organelle contains digestive enzymes?", opts:["Ribosome","Lysosome","Golgi","Peroxisome"], a:1},
+{q:"Which is the male reproductive part of a flower?", opts:["Stamen","Pistil","Sepal","Ovule"], a:0},
+{q:"Which term refers to alternate forms of a gene?", opts:["Traits","Alleles","Chromatids","Loci"], a:1},
+{q:"The offspring resulting from a cross between parents differing in two traits is called ______.", opts:["Monohybrid","Dihybrid","Polyhybrid","Test cross"], a:1},
+{q:"Which structure protects the flower bud?", opts:["Petal","Sepal","Stamen","Pistil"], a:1},
+{q:"Plants that bear both male and female flowers on the same plant are ______.", opts:["Monoecious","Dioecious","Bisexual","Asexual"], a:0},
+{q:"Which of these is NOT an agent of pollination?", opts:["Wind","Water","Animals","Roots"], a:3},
+{q:"Pollination is the transfer of pollen from ______.", opts:["Stigma to ovary","Anther to stigma","Ovary to anther","Stamen to sepal"], a:1},
+{q:"Self-pollination occurs in ______ flowers.", opts:["Unisexual","Hermaphrodite","Wind-pollinated","Male only"], a:1},
+{q:"Which structure develops into the seed?", opts:["Ovary","Ovule","Anther","Style"], a:1},
+{q:"Which structure develops into the fruit?", opts:["Ovule","Anther","Ovary","Sepal"], a:2},
+{q:"Double fertilization occurs in ______.", opts:["Animals","Algae","Flowering plants","Fungi"], a:2},
+{q:"Viviparity refers to animals that ______.", opts:["Lay eggs","Give birth to young ones","Reproduce asexually","Pollinate"], a:1},
+{q:"Which is NOT an example of a viviparous animal?", opts:["Human","Dog","Cat","Fish"], a:3},
+{q:"Which gas is absorbed during photosynthesis?", opts:["Oxygen","Carbon dioxide","Nitrogen","Hydrogen"], a:1},
+{q:"Which gas is released during photosynthesis?", opts:["CO₂","O₂","N₂","H₂"], a:1},
+{q:"Chlorophyll is located in the ______.", opts:["Thylakoid","Stroma","Matrix","Grana"], a:3},
+{q:"Which process releases energy from food substances?", opts:["Transpiration","Respiration","Fermentation","Osmosis"], a:1},
+{q:"Which of these is NOT a type of respiration?", opts:["Aerobic","Anaerobic","Facultative","Photosynthetic"], a:3},
+{q:"The end products of aerobic respiration are ______.", opts:["CO₂ and H₂O","Lactic acid","Alcohol","Starch"], a:0},
+{q:"Which living organism lacks a nucleus?", opts:["Bacteria","Fungi","Protozoa","Algae"], a:0},
+{q:"Prokaryotic cells lack ______.", opts:["DNA","Ribosomes","Nucleus","Cell wall"], a:2},
+{q:"Which of the following is a eukaryotic organism?", opts:["Virus","Bacteria","Yeast","Blue-green algae"], a:2},
+{q:"Which is not a characteristic of living organisms?", opts:["Respiration","Nutrition","Reproduction","Inertia"], a:3},
+{q:"Which of the following is the simplest level of organization?", opts:["Organ","Cell","Organ system","Tissue"], a:1},
+{q:"Which kingdom contains organisms that prepare their own food?", opts:["Animalia","Plantae","Fungi","Monera"], a:1},
+{q:"Which group contains multicellular heterotrophs?", opts:["Fungi","Protista","Plantae","Monera"], a:0},
+{q:"Which classification system uses two names?", opts:["Trinomial","Quadrinomial","Binomial","Codified"], a:2},
+{q:"The scientific name of organisms is in ______.", opts:["Greek","Latin","English","French"], a:1},
+{q:"Who introduced binomial nomenclature?", opts:["Darwin","Mendel","Linnaeus","Pasteur"], a:2},
+{q:"Which of these is NOT a taxonomic rank?", opts:["Species","Kingdom","Order","Population"], a:3},
+{q:"The most inclusive taxonomic group is ______.", opts:["Class","Order","Kingdom","Family"], a:2},
+{q:"The least inclusive taxonomic group is ______.", opts:["Genus","Species","Order","Family"], a:1},
+{q:"Systematics deals with ______.", opts:["Classification only","Evolutionary relationships","Naming only","Reproduction"], a:1},
+{q:"Which of these is NOT used in modern classification?", opts:["DNA analysis","Embryology","Habitats","Chromosomal studies"], a:2},
+{q:"Which evolutionist proposed inheritance of acquired traits?", opts:["Darwin","Wallace","Lamarck","Mendel"], a:2},
+{q:"Which observation refutes Lamarck’s theory?", opts:["Long neck of giraffes","Exercise increasing muscle size","Scar marks on offspring","A bodybuilder's child being average"], a:3},
+{q:"Natural selection was proposed by ______.", opts:["Darwin","Lamarck","Mendel","Morgan"], a:0},
+{q:"Which of these does NOT cause evolution?", opts:["Mutation","Migration","Random mating","Genetic drift"], a:2},
+{q:"The unit of evolution is the ______.", opts:["Organism","Cell","Population","Species"], a:2},
+{q:"Which organelle forms the spindle fibres?", opts:["Centrosome","Nucleus","Ribosome","Vacuole"], a:0},
+{q:"Which stage of mitosis involves chromosome alignment?", opts:["Prophase","Anaphase","Metaphase","Telophase"], a:2},
+{q:"Separation of sister chromatids occurs in ______.", opts:["Prophase","Metaphase","Anaphase","Telophase"], a:2},
+{q:"Crossing over occurs during ______.", opts:["Mitosis","Meiosis I","Meiosis II","Cytokinesis"], a:1},
+{q:"Which of the following represents gametes?", opts:["2n","3n","4n","n"], a:3},
+{q:"Which level of organization is between cell and organ?", opts:["Tissue","System","Organism","Population"], a:0},
+{q:"Which structure encloses the vacuole?", opts:["Tonoplast","Chloroplast","Middle lamella","Cell wall"], a:0},
+{q:"Which structure contains calcium pectate?", opts:["Middle lamella","Nucleus","Vacuole","Chloroplast"], a:0},
+{q:"The main organ of photosynthesis is the ______.", opts:["Stem","Root","Leaf","Flower"], a:2},
+{q:"Which factor does NOT affect photosynthesis?", opts:["Light","Carbon dioxide","Chlorophyll","Altitude"], a:3},
+{q:"The movement of molecules from high to low concentration is ______.", opts:["Diffusion","Osmosis","Active transport","Cyclosis"], a:0},
+{q:"Active transport requires ______.", opts:["No energy","ATP","Diffusion","Osmosis"], a:1},
+{q:"Which plant tissue conducts water?", opts:["Phloem","Xylem","Cambium","Epidermis"], a:1},
+{q:"Which plant tissue transports food?", opts:["Xylem","Phloem","Cortex","Cambium"], a:1},
+{q:"The region of rapid cell division in root is the ______.", opts:["Root cap","Meristem","Epidermis","Pericycle"], a:1},
+{q:"Which plant cell contains chloroplast?", opts:["Guard cell","Root hair","Xylem","Phloem"], a:0},
+{q:"Which of the following is NOT a type of reproduction?", opts:["Asexual","Sexual","Vegetative","Digestive"], a:3},
+{q:"Binary fission occurs in ______.", opts:["Yeast","Bacteria","Mushroom","Fern"], a:1},
+{q:"Budding occurs in ______.", opts:["Amoeba","Bacteria","Yeast","Euglena"], a:2}
+  ];
+
+    let questions = defaultQuestions.slice();
+    let userAnswers = [];
+    let idx = 0;
+
+    const qnumEl = document.getElementById('qnum');
+    const qtextEl = document.getElementById('qtext');
+    const optionsEl = document.getElementById('options');
+    const startBtn = document.getElementById('startBtn');
+    const prevBtn = document.getElementById('prev');
+    const nextBtn = document.getElementById('next');
+    const submitBtn = document.getElementById('submit');
+    const shuffleBtn = document.getElementById('shuffleBtn');
+    const scoreEl = document.getElementById('score');
+    const reviewEl = document.getElementById('review');
+    const fileInput = document.getElementById('file');
+
+    function renderQuestion(i){
+      if(questions.length===0){ qnumEl.textContent = 'No questions loaded'; qtextEl.textContent = 'Import a JSON file or edit the sample questions.'; optionsEl.innerHTML=''; return; }
+      const q = questions[i];
+      qnumEl.textContent = `Question ${i+1} / ${questions.length}`;
+      qtextEl.innerHTML = q.q;
+      optionsEl.innerHTML = '';
+      q.opts.forEach((o, j) => {
+        const b = document.createElement('div');
+        b.className = 'opt'+(userAnswers[i]===j?' selected':'');
+        b.tabIndex = 0;
+        b.innerHTML = `<strong>${String.fromCharCode(65+j)}.</strong> ${o}`;
+        b.addEventListener('click', ()=> selectOption(i,j));
+        b.addEventListener('keypress', (e)=>{ if(e.key==='Enter') selectOption(i,j); });
+        optionsEl.appendChild(b);
+      });
+    }
+
+    function selectOption(qIndex, optIndex){
+      userAnswers[qIndex] = optIndex;
+      renderQuestion(qIndex);
+    }
+
+    function startQuiz(){
+      if(questions.length===0) return alert('No questions loaded. Import JSON or use sample.');
+      userAnswers = Array(questions.length).fill(null);
+      idx = 0;
+      renderQuestion(idx);
+      scoreEl.textContent = '-';
+      reviewEl.style.display = 'none';
+    }
+
+    prevBtn.addEventListener('click', ()=>{ if(idx>0){ idx--; renderQuestion(idx);} });
+    nextBtn.addEventListener('click', ()=>{ if(idx<questions.length-1){ idx++; renderQuestion(idx);} });
+
+    submitBtn.addEventListener('click', ()=>{
+      if(questions.length===0) return;
+      let correct=0, answered=0;
+      const items = [];
+      for(let i=0;i<questions.length;i++){
+        const ua = userAnswers[i];
+        const ok = ua===questions[i].a;
+        if(ua!==null) answered++;
+        if(ok) correct++;
+        items.push({q:questions[i].q, your: ua===null?null:String.fromCharCode(65+ua), correct:String.fromCharCode(65+questions[i].a), correctText: questions[i].opts[questions[i].a]});
+      }
+      const pct = Math.round((correct/questions.length)*100);
+      scoreEl.textContent = `${correct}/${questions.length} (${pct}%)`;
+      // show review
+      reviewEl.style.display = 'block';
+      reviewEl.innerHTML = `<strong>Review</strong><p class=small>Answered: ${answered} / ${questions.length}</p>`;
+      const list = document.createElement('div');
+      list.style.marginTop='8px';
+      items.forEach((it, ii)=>{
+        const el = document.createElement('div');
+        el.style.padding='8px';
+        el.style.borderBottom='1px dashed rgba(255,255,255,0.03)';
+        el.innerHTML = `<div style="font-weight:600">${ii+1}. ${it.q}</div><div class=small>Your answer: ${it.your===null?'<em>Not answered</em>':it.your} • Correct: ${it.correct} — ${it.correctText}</div>`;
+        list.appendChild(el);
+      });
+      reviewEl.appendChild(list);
+    });
+
+    startBtn.addEventListener('click', startQuiz);
+    shuffleBtn.addEventListener('click', ()=>{
+      // Fisher-Yates shuffle
+      for(let i=questions.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [questions[i],questions[j]]=[questions[j],questions[i]]; }
+      startQuiz();
+    });
+
+    fileInput.addEventListener('change', (e)=>{
+      const f = e.target.files[0];
+      if(!f) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try{
+          const data = JSON.parse(ev.target.result);
+          if(!Array.isArray(data)) throw 'JSON must be an array of questions';
+          questions = data;
+          startQuiz();
+        }catch(err){ alert('Failed to parse JSON: '+err); }
+      };
+      reader.readAsText(f);
+    });
+
+    // initial render
+    renderQuestion(0);
+
+    // helper to export results as CSV (optional)
+    function exportResults(){
+      let csv = 'Question,Your,Correct,CorrectText\n';
+      for(let i=0;i<questions.length;i++){
+        const q = questions[i];
+        const your = userAnswers[i]===null?'':String.fromCharCode(65+userAnswers[i]);
+        const correct = String.fromCharCode(65+q.a);
+        csv += `"${q.q.replace(/\"/g,'"')}","${your}","${correct}","${q.opts[q.a].replace(/\"/g,'"')}"\n`;
+      }
+      const blob = new Blob([csv],{type:'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='quiz-results.csv'; a.click(); URL.revokeObjectURL(url);
+    }
+
+    // keyboard shortcuts
+    document.addEventListener('keydown',(e)=>{
+      if(e.key==='ArrowRight') nextBtn.click();
+      if(e.key==='ArrowLeft') prevBtn.click();
+      if(e.key==='s' && (e.ctrlKey||e.metaKey)){ e.preventDefault(); exportResults(); }
+    });
+
+  </script>
+</body>
+</html>
